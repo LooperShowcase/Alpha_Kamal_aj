@@ -1,0 +1,123 @@
+/* Page background and base font */
+body {
+  margin: 0;
+  padding: 40px 20px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(135deg, #001133, #003791);
+  color: #ffffff;
+  text-align: center;
+}
+
+/* Main centered card */
+.container {
+  max-width: 820px;
+  margin: 0 auto;
+  background-color: rgba(10, 15, 30, 0.85);
+  padding: 40px;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+}
+
+/* Main title */
+h1 {
+  font-size: 3rem;
+  letter-spacing: 4px;
+  margin-bottom: 16px;
+  color: #ffffff;
+  text-shadow: 0 0 15px rgba(0, 112, 209, 0.9);
+}
+
+/* Description paragraph */
+h2 {
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #cfd8e3;
+  margin-bottom: 30px;
+}
+
+/* Styled button link */
+.buy-btn {
+  display: inline-block;
+  padding: 14px 30px;
+  background-color: #0070d1;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 1.05rem;
+  border-radius: 30px;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.buy-btn:hover {
+  background-color: #008cff;
+  transform: scale(1.05);
+}
+
+/* Games list box */
+.games-box {
+  margin: 35px auto;
+  padding: 20px;
+  max-width: 400px;
+  background-color: rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+}
+
+.games-box h3 {
+  margin-top: 0;
+  color: #66b2ff;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+li {
+  padding: 8px 0;
+  font-weight: bold;
+  letter-spacing: 1px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+li:last-child {
+  border-bottom: none;
+}
+
+/* Responsive console image */
+img {
+  display: block;
+  width: 100%;
+  max-width: 750px;
+  margin: 25px auto 0 auto;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+}
+.navbar {
+  background-color: #003087;
+  padding: 14px 24px;
+}
+
+.nav-menu {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-menu a {
+  color: #ffffff;
+  text-decoration: none;
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.nav-menu a:hover {
+  color: #93c5fd;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}

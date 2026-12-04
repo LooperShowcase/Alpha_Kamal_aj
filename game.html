@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PS5: DualSense Rush</title>
+  <style>
+    /* ==========================================================================
+       GLOBAL STYLES & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-dark: #050816;
+      --bg-panel: rgba(8, 15, 38, 0.88);
+      --ps-blue: #168cff;
+      --ps-cyan: #00f0ff;
+      --ps-pink: #ff4d94;
+      --ps-green: #2ee68a;
+      --ps-red: #ff3355;
+      --ps-gold: #ffd700;
+      --border-glow: rgba(22, 140, 255, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: #ffffff;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       GAME CONTAINER & CANVAS
+       ========================================================================== */
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at 50% 20%, #0d2558 0%, #060d24 55%, #050816 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none; /* Prevents mobile pull-to-refresh and scrolling */
+    }
+
+    /* ==========================================================================
+       HEADS-UP DISPLAY (HUD)
+       ========================================================================== */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-box {
+      background: rgba(8, 14, 34, 0.78);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #8fa8d6;
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(22, 140, 255, 0.7);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #combo-badge {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ps-cyan);
+      background: rgba(0, 240, 255, 0.15);
+      border: 1px solid var(--ps-cyan);
+      padding: 2px 8px;
+      border-radius: 20px;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    #combo-badge.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Lives & Sound Controls */
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    #lives-display {
+      display: flex;
+      gap: 6px;
+      font-size: 20px;
+    }
+
+    .life-icon {
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      filter: drop-shadow(0 0 6px var(--ps-blue));
+    }
+
+    .life-icon.lost {
+      opacity: 0.2;
+      transform: scale(0.75);
+      filter: grayscale(1);
+    }
+
+    .icon-btn {
+      background: rgba(16, 26, 53, 0.85);
+      border: 1px solid var(--border-glow);
+      color: white;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--ps-blue);
+      box-shadow: 0 0 15px rgba(22, 140, 255, 0.6);
+      transform: translateY(-2px);
+    }
+
+    /* Active Power-Up Bar & Pulse Trigger */
+    #powerup-hud {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    #ssd-timer-container {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(8, 15, 38, 0.9);
+      border: 1px solid var(--ps-cyan);
+      padding: 6px 16px;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+    }
+
+    #ssd-timer-bar-bg {
+      width: 140px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #ssd-timer-bar {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--ps-blue), var(--ps-cyan));
+      transition: width 0.05s linear;
+    }
+
+    #pulse-btn {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      background: linear-gradient(135deg, #0072ff, #00c6ff);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 1px;
+      border: 2px solid #ffffff;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(0, 198, 255, 0.8);
+      animation: pulseGlow 1.4s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); box-shadow: 0 0 15px rgba(0, 198, 255, 0.6); }
+      to { transform: scale(1.06); box-shadow: 0 0 30px rgba(0, 240, 255, 1); }
+    }
+
+    /* ==========================================================================
+       OVERLAY SCREENS (START & GAME OVER)
+       ========================================================================== */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 8, 22, 0.82);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 30;
+      text-align: center;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      max-width: 540px;
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: 0 0 50px rgba(22, 140, 255, 0.25);
+    }
+
+    .ps-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      background: rgba(22, 140, 255, 0.18);
+      border: 1px solid var(--ps-blue);
+      color: var(--ps-cyan);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+    }
+
+    .modal-card h1 {
+      font-size: clamp(30px, 6vw, 44px);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      background: linear-gradient(180deg, #ffffff 0%, #6cb8ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .modal-card p {
+      color: #b8c9e8;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    /* Legend Grid */
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .legend-item {
+      background: rgba(16, 28, 62, 0.7);
+      border: 1px solid rgba(28, 67, 140, 0.6);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .legend-icon {
+      font-size: 20px;
+      width: 28px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .legend-title {
+      font-weight: 700;
+      color: #fff;
+      display: block;
+    }
+
+    .legend-desc {
+      font-size: 11px;
+      color: #93a9d1;
+    }
+
+    /* Primary PlayStation Action Button */
+    .ps-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      padding: 16px 28px;
+      background: linear-gradient(135deg, #087cff 0%, #0052cc 100%);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      border: 1px solid #5eb0ff;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(8, 124, 255, 0.55);
+      transition: all 0.25s ease;
+    }
+
+    .ps-action-btn:hover {
+      background: #ffffff;
+      color: #050816;
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 35px rgba(255, 255, 255, 0.75);
+    }
+
+    .x-symbol {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .ps-action-btn:hover .x-symbol {
+      background: #087cff;
+      color: #ffffff;
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #7c93bd;
+    }
+
+    /* Game Over Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background: rgba(16, 28, 62, 0.8);
+      border: 1px solid rgba(28, 67, 140, 0.7);
+      border-radius: 14px;
+      padding: 12px 8px;
+    }
+
+    .stat-box .stat-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--ps-cyan);
+    }
+
+    .stat-box .stat-lbl {
+      font-size: 11px;
+      color: #93a9d1;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 520px) {
+      .hud-value { font-size: 20px; }
+      .legend-grid { grid-template-columns: 1fr; }
+      .modal-card { padding: 24px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <!-- Main 60FPS HTML5 Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Live Heads-Up Display -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-box">
+          <div class="hud-label">Score <span id="combo-badge">x2 COMBO</span></div>
+          <div class="hud-value" id="score-display">0</div>
+        </div>
+        <div class="hud-box" style="padding: 5px 14px;">
+          <span class="hud-label">Best: </span>
+          <span id="highscore-display" style="font-weight: 700; color: #6cb8ff; font-size: 14px;">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-box" style="display: flex; align-items: center; gap: 8px;">
+          <span class="hud-label" style="margin-right: 4px;">Core</span>
+          <div id="lives-display">
+            <span class="life-icon">💎</span>
+            <span class="life-icon">💎</span>
+            <span class="life-icon">💎</span>
+          </div>
+        </div>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Active Power-Up Status & 3D Audio Pulse Button -->
+    <div id="powerup-hud">
+      <div id="ssd-timer-container">
+        <span style="font-size: 13px; font-weight: 800; color: #00f0ff;">⚡ SSD HYPER-SPEED (2X + MAGNET)</span>
+        <div id="ssd-timer-bar-bg">
+          <div id="ssd-timer-bar"></div>
+        </div>
+      </div>
+      <button id="pulse-btn">🔊 ACTIVATE 3D AUDIO PULSE [SPACE]</button>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="overlay">
+      <div class="modal-card">
+        <div class="ps-badge">NEXT-GEN ARCADE EDITION</div>
+        <h1>PS5: DUALSENSE RUSH</h1>
+        <p>Pilot your glowing DualSense Astro-Drone through the PlayStation cosmos! Collect iconic symbols & hardware upgrades while dodging system glitches.</p>
+
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="legend-icon" style="color: #00f0ff;">△◯✕▢</span>
+            <div>
+              <span class="legend-title">PS Symbols & PS5</span>
+              <span class="legend-desc">+100 to +500 pts & build combos</span>
+            </div>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon">⚡</span>
+            <div>
+              <span class="legend-title">SSD Hyper-Speed</span>
+              <span class="legend-desc">2x Score Multiplier + Item Magnet</span>
+            </div>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon">🛡️</span>
+            <div>
+              <span class="legend-title">Haptic Shield</span>
+              <span class="legend-desc">Blocks 1 system glitch impact</span>
+            </div>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon">🔊 / 👾</span>
+            <div>
+              <span class="legend-title">3D Pulse / Glitches</span>
+              <span class="legend-desc">Blast hazards! Avoid red bugs</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="start-btn" class="ps-action-btn">
+          <span class="x-symbol">✕</span> PRESS X TO START
+        </button>
+
+        <div class="controls-hint">
+          Move: <b>Mouse / Touch Drag</b> or <b>A / D / Arrow Keys</b> &bull; Pulse: <b>Spacebar</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen Overlay -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="modal-card">
+        <div class="ps-badge" style="border-color: #ff3355; color: #ff6b8b;">SYSTEM OVERLOAD</div>
+        <h1>SESSION COMPLETE</h1>
+        <p id="gameover-subtitle">Your DualSense battery ran dry in the digital frontier!</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="final-score">0</div>
+            <div class="stat-lbl">Final Score</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="final-best">0</div>
+            <div class="stat-lbl">Best Score</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="final-collected">0</div>
+            <div class="stat-lbl">Items Caught</div>
+          </div>
+        </div>
+
+        <button id="restart-btn" class="ps-action-btn">
+          <span class="x-symbol">✕</span> PLAY AGAIN
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SYNTHESIZED WEB AUDIO SOUND ENGINE (No external audio files required)
+     * ============================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freq, type, duration, volume = 0.15, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+          }
+
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {
+          // Ignore audio context timing edge cases
+        }
+      }
+
+      playCollect(symbolType, combo) {
+        const pitchBoost = Math.min(combo * 22, 350);
+        switch (symbolType) {
+          case 'triangle':
+            this.playTone(523.25 + pitchBoost, 'sine', 0.16, 0.14, 783.99 + pitchBoost);
+            break;
+          case 'circle':
+            this.playTone(587.33 + pitchBoost, 'triangle', 0.16, 0.14, 880 + pitchBoost);
+            break;
+          case 'cross':
+            this.playTone(659.25 + pitchBoost, 'sine', 0.16, 0.14, 987.77 + pitchBoost);
+            break;
+          case 'square':
+            this.playTone(493.88 + pitchBoost, 'triangle', 0.16, 0.14, 739.99 + pitchBoost);
+            break;
+          case 'ps5':
+            // Iconic futuristic triad chime
+            this.playTone(523.25, 'sine', 0.25, 0.16);
+            setTimeout(() => this.playTone(659.25, 'sine', 0.25, 0.16), 60);
+            setTimeout(() => this.playTone(1046.5, 'sine', 0.35, 0.18), 120);
+            break;
+        }
+      }
+
+      playPowerup() {
+        this.playTone(440, 'sine', 0.35, 0.18, 1320);
+        setTimeout(() => this.playTone(660, 'triangle', 0.3, 0.15, 1760), 80);
+      }
+
+      playPulseBlast() {
+        this.playTone(180, 'sawtooth', 0.55, 0.22, 45);
+        this.playTone(600, 'sine', 0.5, 0.2, 120);
+      }
+
+      playDamage() {
+        this.playTone(160, 'sawtooth', 0.35, 0.25, 55);
+        setTimeout(() => this.playTone(110, 'square', 0.3, 0.2, 40), 70);
+      }
+
+      playShieldBlock() {
+        this.playTone(880, 'sine', 0.25, 0.2, 440);
+      }
+
+      playStart() {
+        this.playTone(440, 'sine', 0.18, 0.15);
+        setTimeout(() => this.playTone(554.37, 'sine', 0.18, 0.15), 90);
+        setTimeout(() => this.playTone(659.25, 'sine', 0.3, 0.18), 180);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * MAIN GAME ENGINE & STATE
+     * ============================================================================
+     */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const sound = new SoundEngine();
+
+    // UI Elements
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const scoreDisplay = document.getElementById('score-display');
+    const highscoreDisplay = document.getElementById('highscore-display');
+    const comboBadge = document.getElementById('combo-badge');
+    const livesDisplay = document.getElementById('lives-display');
+    const ssdTimerContainer = document.getElementById('ssd-timer-container');
+    const ssdTimerBar = document.getElementById('ssd-timer-bar');
+    const pulseBtn = document.getElementById('pulse-btn');
+
+    // Persistent High Score
+    let highScore = parseInt(localStorage.getItem('ps5_rush_highscore') || '0', 10);
+    highscoreDisplay.textContent = highScore.toLocaleString();
+
+    // Game State Object
+    const game = {
+      running: false,
+      score: 0,
+      combo: 0,
+      itemsCollected: 0,
+      lives: 3,
+      maxLives: 3,
+      difficulty: 1,
+      spawnTimer: 0,
+      screenShake: 0,
+      ssdTimeLeft: 0,
+      ssdMaxTime: 8.0, // 8 seconds of Hyper-Speed
+      hasPulseCharge: false,
+      lastTime: 0
+    };
+
+    // Player DualSense Drone Object
+    const player = {
+      x: 0,
+      y: 0,
+      targetX: 0,
+      width: 96,
+      height: 48,
+      speed: 680,
+      hasShield: false,
+      tilt: 0,
+      trail: []
+    };
+
+    // Entity Arrays
+    let entities = [];
+    let particles = [];
+    let floatingTexts = [];
+    let shockwaves = [];
+    let stars = [];
+
+    // Input Tracking
+    const keys = { left: false, right: false };
+    let isPointerDown = false;
+
+    /**
+     * ============================================================================
+     * CANVAS RESIZING & BACKGROUND STARFIELD
+     * ============================================================================
+     */
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      player.y = canvas.height - 105;
+      if (!game.running) {
+        player.x = canvas.width / 2;
+        player.targetX = player.x;
+      } else {
+        player.x = Math.max(player.width / 2 + 10, Math.min(canvas.width - player.width / 2 - 10, player.x));
+        player.targetX = player.x;
+      }
+      initStarfield();
+    }
+
+    function initStarfield() {
+      stars = [];
+      const count = Math.floor((canvas.width * canvas.height) / 14000);
+      const shapes = ['triangle', 'circle', 'cross', 'square', 'dot'];
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          size: Math.random() * 6 + 3,
+          speed: Math.random() * 45 + 15,
+          alpha: Math.random() * 0.25 + 0.05,
+          shape: shapes[Math.floor(Math.random() * shapes.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.8
+        });
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    /**
+     * ============================================================================
+     * INPUT HANDLERS (KEYBOARD, MOUSE, TOUCH)
+     * ============================================================================
+     */
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'Space' && game.running && game.hasPulseCharge) {
+        e.preventDefault();
+        triggerAudioPulse();
+      }
+      if ((e.code === 'Enter' || e.code === 'KeyX') && !game.running) {
+        startGame();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    function handlePointerMove(clientX) {
+      if (!game.running) return;
+      const halfW = player.width / 2 + 12;
+      player.targetX = Math.max(halfW, Math.min(canvas.width - halfW, clientX));
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      handlePointerMove(e.clientX);
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      isPointerDown = true;
+      if (e.touches.length > 0) handlePointerMove(e.touches[0].clientX);
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) handlePointerMove(e.touches[0].clientX);
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      isPointerDown = false;
+    });
+
+    pulseBtn.addEventListener('click', () => {
+      if (game.running && game.hasPulseCharge) triggerAudioPulse();
+    });
+
+    muteBtn.addEventListener('click', () => {
+      const isMuted = sound.toggleMute();
+      muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    /**
+     * ============================================================================
+     * GAME LIFECYCLE & HUD UPDATES
+     * ============================================================================
+     */
+    function startGame() {
+      sound.init();
+      sound.playStart();
+
+      game.running = true;
+      game.score = 0;
+      game.combo = 0;
+      game.itemsCollected = 0;
+      game.lives = 3;
+      game.difficulty = 1;
+      game.spawnTimer = 0;
+      game.screenShake = 0;
+      game.ssdTimeLeft = 0;
+      game.hasPulseCharge = false;
+
+      player.x = canvas.width / 2;
+      player.targetX = player.x;
+      player.hasShield = false;
+      player.trail = [];
+
+      entities = [];
+      particles = [];
+      floatingTexts = [];
+      shockwaves = [];
+
+      updateHUD();
+      startScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+
+      game.lastTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+      game.running = false;
+      if (game.score > highScore) {
+        highScore = game.score;
+        localStorage.setItem('ps5_rush_highscore', highScore.toString());
+        highscoreDisplay.textContent = highScore.toLocaleString();
+      }
+
+      document.getElementById('final-score').textContent = game.score.toLocaleString();
+      document.getElementById('final-best').textContent = highScore.toLocaleString();
+      document.getElementById('final-collected').textContent = game.itemsCollected;
+
+      gameoverScreen.classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      scoreDisplay.textContent = game.score.toLocaleString();
+
+      // Combo badge
+      const multiplier = getScoreMultiplier();
+      if (game.combo >= 3 || game.ssdTimeLeft > 0) {
+        comboBadge.textContent = `x${multiplier} BOOST`;
+        comboBadge.classList.add('active');
+      } else {
+        comboBadge.classList.remove('active');
+      }
+
+      // Lives icons
+      const lifeIcons = livesDisplay.querySelectorAll('.life-icon');
+      lifeIcons.forEach((icon, index) => {
+        if (index < game.lives) {
+          icon.classList.remove('lost');
+        } else {
+          icon.classList.add('lost');
+        }
+      });
+
+      // SSD Hyper-Speed bar
+      if (game.ssdTimeLeft > 0) {
+        ssdTimerContainer.style.display = 'flex';
+        const pct = Math.max(0, (game.ssdTimeLeft / game.ssdMaxTime) * 100);
+        ssdTimerBar.style.width = `${pct}%`;
+      } else {
+        ssdTimerContainer.style.display = 'none';
+      }
+
+      // 3D Audio Pulse Button
+      pulseBtn.style.display = game.hasPulseCharge ? 'inline-flex' : 'none';
+    }
+
+    function getScoreMultiplier() {
+      let mult = 1 + Math.floor(game.combo / 5);
+      if (game.ssdTimeLeft > 0) mult *= 2;
+      return mult;
+    }
+
+    /**
+     * ============================================================================
+     * SPAWNING LOGIC & SPECIAL ABILITIES
+     * ============================================================================
+     */
+    function spawnEntity() {
+      const margin = 45;
+      const x = margin + Math.random() * (canvas.width - margin * 2);
+      const baseSpeed = (220 + Math.random() * 110) * (1 + (game.difficulty - 1) * 0.14);
+
+      const roll = Math.random();
+      let type = 'triangle';
+      let category = 'collectible';
+      let radius = 22;
+      let points = 100;
+      let color = '#2ee68a';
+
+      if (roll < 0.34) {
+        // Hazard: Red Glitch / Overheat Bug / Lag Spike
+        category = 'hazard';
+        const hazardTypes = ['glitch', 'overheat', 'lag'];
+        type = hazardTypes[Math.floor(Math.random() * hazardTypes.length)];
+        radius = 23;
+        color = '#ff3355';
+      } else if (roll < 0.84) {
+        // Standard PlayStation Face Symbols
+        const symbols = [
+          { type: 'triangle', color: '#2ee68a', pts: 100 },
+          { type: 'circle', color: '#ff4d94', pts: 100 },
+          { type: 'cross', color: '#38a3ff', pts: 100 },
+          { type: 'square', color: '#d966ff', pts: 100 }
+        ];
+        const chosen = symbols[Math.floor(Math.random() * symbols.length)];
+        type = chosen.type;
+        color = chosen.color;
+        points = chosen.pts;
+      } else if (roll < 0.92) {
+        // Rare PS5 Console Bonus
+        type = 'ps5';
+        color = '#ffffff';
+        radius = 26;
+        points = 500;
+      } else {
+        // Power-Ups: SSD Hyper-Speed, Haptic Shield, or 3D Audio Pulse
+        category = 'powerup';
+        const pRoll = Math.random();
+        if (pRoll < 0.4) {
+          type = 'ssd';
+          color = '#00f0ff';
+        } else if (pRoll < 0.75) {
+          type = 'shield';
+          color = '#168cff';
+        } else {
+          type = 'pulse';
+          color = '#ffd700';
+        }
+        radius = 24;
+      }
+
+      entities.push({
+        x,
+        y: -40,
+        radius,
+        speed: baseSpeed,
+        type,
+        category,
+        points,
+        color,
+        rotation: 0,
+        rotSpeed: (Math.random() - 0.5) * 3,
+        wobblePhase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function triggerAudioPulse() {
+      if (!game.hasPulseCharge) return;
+      game.hasPulseCharge = false;
+      sound.playPulseBlast();
+      game.screenShake = 14;
+
+      // Expand cyan shockwave from DualSense controller
+      shockwaves.push({
+        x: player.x,
+        y: player.y,
+        radius: 20,
+        maxRadius: Math.max(canvas.width, canvas.height) * 1.1,
+        alpha: 1
+      });
+
+      let clearedCount = 0;
+      for (let i = entities.length - 1; i >= 0; i--) {
+        if (entities[i].category === 'hazard') {
+          createExplosion(entities[i].x, entities[i].y, '#00f0ff', 18);
+          entities.splice(i, 1);
+          clearedCount++;
+        }
+      }
+
+      const bonus = clearedCount * 150;
+      if (bonus > 0) {
+        game.score += bonus;
+        addFloatingText(player.x, player.y - 45, `3D PULSE +${bonus}!`, '#00f0ff');
+      } else {
+        addFloatingText(player.x, player.y - 45, `3D AUDIO SONIC WAVE!`, '#00f0ff');
+      }
+      updateHUD();
+    }
+
+    /**
+     * ============================================================================
+     * PARTICLES & FLOATING TEXT HELPERS
+     * ============================================================================
+     */
+    function createExplosion(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 70 + Math.random() * 190;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 4 + 2,
+          color,
+          alpha: 1,
+          decay: 1.4 + Math.random() * 0.8
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        alpha: 1,
+        vy: -55
+      });
+    }
+
+    /**
+     * ============================================================================
+     * UPDATE LOOP (60FPS DELTA-TIME PHYSICS)
+     * ============================================================================
+     */
+    function update(dt) {
+      // Gradually scale difficulty
+      game.difficulty = 1 + game.score / 4500;
+
+      // Update background stars
+      stars.forEach(s => {
+        const speedMult = game.ssdTimeLeft > 0 ? 3.5 : 1;
+        s.y += s.speed * speedMult * dt;
+        s.rotation += s.rotSpeed * dt;
+        if (s.y > canvas.height + 20) {
+          s.y = -20;
+          s.x = Math.random() * canvas.width;
+        }
+      });
+
+      // SSD Hyper-Speed countdown
+      if (game.ssdTimeLeft > 0) {
+        game.ssdTimeLeft = Math.max(0, game.ssdTimeLeft - dt);
+        updateHUD();
+      }
+
+      // Screen shake decay
+      if (game.screenShake > 0) {
+        game.screenShake = Math.max(0, game.screenShake - dt * 45);
+      }
+
+      // Player Movement (Keyboard overrides or smooth pointer glide)
+      const halfW = player.width / 2 + 12;
+      if (keys.left) {
+        player.targetX -= player.speed * dt;
+      }
+      if (keys.right) {
+        player.targetX += player.speed * dt;
+      }
+      player.targetX = Math.max(halfW, Math.min(canvas.width - halfW, player.targetX));
+
+      const prevX = player.x;
+      player.x += (player.targetX - player.x) * Math.min(1, dt * 18);
+      const vx = (player.x - prevX) / (dt || 0.016);
+      player.tilt = Math.max(-0.22, Math.min(0.22, vx * 0.00035));
+
+      // Record glowing motion trail
+      player.trail.push({ x: player.x, y: player.y + 12, alpha: 0.55 });
+      if (player.trail.length > 10) player.trail.shift();
+      player.trail.forEach(t => t.alpha -= dt * 2.2);
+
+      // Spawn new falling objects
+      const spawnInterval = Math.max(0.28, 0.78 - (game.difficulty - 1) * 0.08);
+      game.spawnTimer += dt;
+      if (game.spawnTimer >= spawnInterval) {
+        game.spawnTimer = 0;
+        spawnEntity();
+      }
+
+      // Update Shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += 1100 * dt;
+        sw.alpha = 1 - sw.radius / sw.maxRadius;
+        if (sw.alpha <= 0) shockwaves.splice(i, 1);
+      }
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.alpha -= p.decay * dt;
+        if (p.alpha <= 0) particles.splice(i, 1);
+      }
+
+      // Update Floating Texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.alpha -= 1.1 * dt;
+        if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+      }
+
+      // Update Falling Entities & Collision Detection
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        ent.y += ent.speed * dt;
+        ent.rotation += ent.rotSpeed * dt;
+        ent.wobblePhase += dt * 5;
+
+        if (ent.category === 'hazard') {
+          ent.x += Math.sin(ent.wobblePhase) * 45 * dt;
+        }
+
+        // SSD Magnet effect pulls collectibles toward DualSense controller
+        if (game.ssdTimeLeft > 0 && ent.category !== 'hazard') {
+          const dx = player.x - ent.x;
+          const dy = player.y - ent.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 320 && dist > 1) {
+            ent.x += (dx / dist) * 460 * dt;
+            ent.y += (dy / dist) * 460 * dt;
+          }
+        }
+
+        // Check collision with DualSense hitbox
+        const dx = Math.abs(ent.x - player.x);
+        const dy = Math.abs(ent.y - player.y);
+        const hitX = player.width * 0.48 + ent.radius;
+        const hitY = player.height * 0.45 + ent.radius;
+
+        if (dx < hitX && dy < hitY) {
+          handleCollision(ent);
+          entities.splice(i, 1);
+          continue;
+        }
+
+        // Remove off-screen entities
+        if (ent.y > canvas.height + 50) {
+          if (ent.category === 'collectible' && ent.type !== 'ps5') {
+            game.combo = 0; // Reset combo if a standard symbol is missed
+            updateHUD();
+          }
+          entities.splice(i, 1);
+        }
+      }
+    }
+
+    function handleCollision(ent) {
+      if (ent.category === 'collectible') {
+        game.combo++;
+        game.itemsCollected++;
+        const earned = ent.points * getScoreMultiplier();
+        game.score += earned;
+        sound.playCollect(ent.type, game.combo);
+        createExplosion(ent.x, ent.y, ent.color, ent.type === 'ps5' ? 24 : 12);
+        addFloatingText(ent.x, ent.y - 15, `+${earned}`, ent.color);
+        updateHUD();
+      } else if (ent.category === 'powerup') {
+        sound.playPowerup();
+        createExplosion(ent.x, ent.y, ent.color, 22);
+
+        if (ent.type === 'ssd') {
+          game.ssdTimeLeft = game.ssdMaxTime;
+          addFloatingText(player.x, player.y - 40, '⚡ SSD HYPER-SPEED!', '#00f0ff');
+        } else if (ent.type === 'shield') {
+          player.hasShield = true;
+          addFloatingText(player.x, player.y - 40, '🛡️ HAPTIC SHIELD!', '#168cff');
+        } else if (ent.type === 'pulse') {
+          game.hasPulseCharge = true;
+          addFloatingText(player.x, player.y - 40, '🔊 3D PULSE READY!', '#ffd700');
+        }
+        updateHUD();
+      } else if (ent.category === 'hazard') {
+        if (player.hasShield) {
+          // Haptic Shield absorbs hit
+          player.hasShield = false;
+          sound.playShieldBlock();
+          game.screenShake = 8;
+          createExplosion(ent.x, ent.y, '#168cff', 20);
+          addFloatingText(player.x, player.y - 40, 'SHIELD BLOCKED!', '#168cff');
+        } else {
+          // Player takes damage
+          game.lives--;
+          game.combo = 0;
+          sound.playDamage();
+          game.screenShake = 18;
+          createExplosion(player.x, player.y, '#ff3355', 28);
+          addFloatingText(player.x, player.y - 40, 'GLITCH HIT! -1 CORE', '#ff3355');
+          updateHUD();
+
+          if (game.lives <= 0) {
+            endGame();
+          }
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * RENDERING PIPELINE (CUSTOM NEON DUALSENSE & PS SYMBOLS)
+     * ============================================================================
+     */
+    function render() {
+      ctx.save();
+
+      // Apply camera shake on impacts
+      if (game.screenShake > 0) {
+        const sx = (Math.random() - 0.5) * game.screenShake;
+        const sy = (Math.random() - 0.5) * game.screenShake;
+        ctx.translate(sx, sy);
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Subtle Cyber Grid Floor Perspective
+      drawCyberGrid();
+
+      // 2. Floating Background PlayStation Shapes
+      stars.forEach(s => {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rotation);
+        ctx.strokeStyle = `rgba(22, 140, 255, ${s.alpha})`;
+        ctx.lineWidth = 1.5;
+        drawMiniSymbol(s.shape, s.size);
+        ctx.restore();
+      });
+
+      // 3. Shockwaves
+      shockwaves.forEach(sw => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(0, 240, 255, ${sw.alpha})`;
+        ctx.lineWidth = 8;
+        ctx.shadowColor = '#00f0ff';
+        ctx.shadowBlur = 25;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 4. Falling Entities
+      entities.forEach(ent => drawEntity(ent));
+
+      // 5. Player DualSense Controller Drone
+      drawPlayerDrone();
+
+      // 6. Particles
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 7. Floating Score Popups
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.font = '800 17px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.shadowColor = '#050816';
+        ctx.shadowBlur = 6;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawCyberGrid() {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(22, 140, 255, 0.08)';
+      ctx.lineWidth = 1;
+      const spacing = 60;
+      for (let x = 0; x < canvas.width; x += spacing) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawMiniSymbol(shape, r) {
+      ctx.beginPath();
+      if (shape === 'circle') {
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+      } else if (shape === 'square') {
+        ctx.rect(-r, -r, r * 2, r * 2);
+      } else if (shape === 'triangle') {
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r, r);
+        ctx.lineTo(-r, r);
+        ctx.closePath();
+      } else if (shape === 'cross') {
+        ctx.moveTo(-r, -r);
+        ctx.lineTo(r, r);
+        ctx.moveTo(r, -r);
+        ctx.lineTo(-r, r);
+      } else {
+        ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+    }
+
+    function drawEntity(ent) {
+      ctx.save();
+      ctx.translate(ent.x, ent.y);
+
+      // Glowing aura
+      ctx.shadowColor = ent.color;
+      ctx.shadowBlur = 16;
+
+      if (ent.category === 'collectible') {
+        if (ent.type === 'ps5') {
+          // Miniature Glowing PS5 Console Icon
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(-11, -18, 22, 36, 5);
+          ctx.fill();
+          ctx.fillStyle = '#080d20';
+          ctx.fillRect(-5, -15, 10, 30);
+          ctx.strokeStyle = '#168cff';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-6, -15, 12, 30);
+        } else {
+          // Circular badge + Iconic PS Face Button Symbol
+          ctx.fillStyle = 'rgba(10, 18, 42, 0.85)';
+          ctx.beginPath();
+          ctx.arc(0, 0, ent.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = ent.color;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.rotate(ent.rotation * 0.4);
+          ctx.lineWidth = 3;
+          drawMiniSymbol(ent.type, 10);
+        }
+      } else if (ent.category === 'powerup') {
+        // Pulsing Hexagon Power-Up Orb
+        const pulseScale = 1 + Math.sin(ent.wobblePhase) * 0.08;
+        ctx.scale(pulseScale, pulseScale);
+        ctx.fillStyle = 'rgba(8, 22, 54, 0.92)';
+        ctx.beginPath();
+        ctx.arc(0, 0, ent.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = ent.color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.font = '20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const iconMap = { ssd: '⚡', shield: '🛡️', pulse: '🔊' };
+        ctx.fillText(iconMap[ent.type], 0, 1);
+      } else if (ent.category === 'hazard') {
+        // Jagged Glitch / Overheat Red Ring Hazard
+        ctx.rotate(ent.rotation);
+        ctx.fillStyle = 'rgba(45, 8, 18, 0.9)';
+        ctx.strokeStyle = '#ff3355';
+        ctx.lineWidth = 3;
+
+        ctx.beginPath();
+        const spikes = 8;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? ent.radius : ent.radius * 0.58;
+          const angle = (Math.PI * i) / spikes;
+          const px = Math.cos(angle) * r;
+          const py = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner red warning core
+        ctx.fillStyle = '#ff3355';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayerDrone() {
+      // Motion trail
+      player.trail.forEach((t, idx) => {
+        if (t.alpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = t.alpha * 0.35;
+        ctx.fillStyle = game.ssdTimeLeft > 0 ? '#00f0ff' : '#168cff';
+        ctx.beginPath();
+        ctx.ellipse(t.x, t.y, 28 * (idx / 10), 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.tilt);
+
+      // SSD Hyper-Speed Thruster Flames
+      const flameHeight = game.ssdTimeLeft > 0 ? 28 + Math.random() * 12 : 14 + Math.random() * 6;
+      const thrusterColor = game.ssdTimeLeft > 0 ? '#00f0ff' : '#168cff';
+      ctx.fillStyle = thrusterColor;
+      ctx.shadowColor = thrusterColor;
+      ctx.shadowBlur = 15;
+
+      // Left & Right Grip Thrusters
+      [-32, 32].forEach(offsetX => {
+        ctx.beginPath();
+        ctx.moveTo(offsetX - 6, 18);
+        ctx.lineTo(offsetX + 6, 18);
+        ctx.lineTo(offsetX, 18 + flameHeight);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // DualSense Controller Body (Sleek White & Obsidian Two-Tone)
+      ctx.shadowColor = '#168cff';
+      ctx.shadowBlur = 18;
+
+      // Left & Right Ergonomic Grips (White outer shell)
+      ctx.fillStyle = '#f0f5ff';
+      ctx.beginPath();
+      // Left grip
+      ctx.moveTo(-22, -14);
+      ctx.quadraticCurveTo(-46, -12, -46, 16);
+      ctx.quadraticCurveTo(-44, 26, -32, 24);
+      ctx.lineTo(-18, 10);
+      // Center bridge
+      ctx.lineTo(18, 10);
+      // Right grip
+      ctx.lineTo(32, 24);
+      ctx.quadraticCurveTo(44, 26, 46, 16);
+      ctx.quadraticCurveTo(46, -12, 22, -14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dark Inner Trim
+      ctx.fillStyle = '#0c1329';
+      ctx.beginPath();
+      ctx.roundRect(-24, -10, 48, 22, 6);
+      ctx.fill();
+
+      // Glowing Cyan Touchpad Lightbar
+      ctx.fillStyle = game.ssdTimeLeft > 0 ? '#00f0ff' : '#168cff';
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.roundRect(-16, -12, 32, 13, 4);
+      ctx.fill();
+
+      // Analog Sticks
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#1d2b4d';
+      ctx.beginPath();
+      ctx.arc(-13, 6, 5.5, 0, Math.PI * 2);
+      ctx.arc(13, 6, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // D-Pad & Face Buttons Dots
+      ctx.fillStyle = '#38a3ff';
+      ctx.fillRect(-33, -4, 8, 3);
+      ctx.fillRect(-30.5, -6.5, 3, 8);
+
+      ctx.fillStyle = '#2ee68a'; ctx.fillRect(28, -7, 2.5, 2.5);
+      ctx.fillStyle = '#ff4d94'; ctx.fillRect(32, -3.5, 2.5, 2.5);
+      ctx.fillStyle = '#38a3ff'; ctx.fillRect(28, 0, 2.5, 2.5);
+      ctx.fillStyle = '#d966ff'; ctx.fillRect(24, -3.5, 2.5, 2.5);
+
+      // Active Haptic Shield Dome
+      if (player.hasShield) {
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#00f0ff';
+        ctx.shadowBlur = 15;
+        ctx.beginPath();
+        ctx.arc(0, 2, 56, Math.PI, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * ============================================================================
+     * MAIN ANIMATION LOOP
+     * ============================================================================
+     */
+    function gameLoop(timestamp) {
+      if (!game.running) return;
+      const dt = Math.min(0.05, (timestamp - game.lastTime) / 1000);
+      game.lastTime = timestamp;
+
+      update(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Initial background render on start screen
+    render();
+  </script>
+</body>
+</html>
